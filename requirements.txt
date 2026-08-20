@@ -1,0 +1,21 @@
+# A股财报可视化智能分析系统 - 依赖包
+
+# 核心框架
+streamlit>=1.28.0
+
+# 数据处理
+pandas>=2.0.0
+numpy>=1.24.0
+
+# 数据源
+akshare>=1.12.0
+
+# 可视化
+plotly>=5.18.0
+
+# AI分析
+google-genai>=1.0.0
+
+# 其他工具
+python-dateutil>=2.8.0
+pytz>=2023.3
