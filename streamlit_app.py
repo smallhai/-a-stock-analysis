@@ -613,7 +613,7 @@ def main():
                 col1, col2 = st.columns([1, 2])
 
                 with col1:
-                    health_score = ai_result.get('health_score', 50)
+                    health_score = ai_result.health_score
                     fig, status = create_gauge_chart(health_score, "财务健康度")
                     st.plotly_chart(fig, use_container_width=True)
                     render_health_indicator({'health_score': health_score, 'status': status})
@@ -622,16 +622,16 @@ def main():
                     st.markdown("### 🎯 一句话诊断")
                     st.markdown(f"""
                     <div class='insight-box' style='font-size: 20px; padding: 24px;'>
-                        <strong>{ai_result.get('diagnosis', '暂无诊断')}</strong>
+                        <strong>{ai_result.diagnosis}</strong>
                     </div>
                     """, unsafe_allow_html=True)
 
                 st.markdown("---")
 
                 # 杜邦分析
-                if ai_result.get('dupont_analysis'):
+                if ai_result.dupont_analysis:
                     st.markdown("### 📊 杜邦分析")
-                    dupont = ai_result['dupont_analysis']
+                    dupont = ai_result.dupont_analysis
                     st.markdown(f"""
                     <div class='insight-box'>
                         <strong>ROE拆解:</strong> {dupont.get('roe', 0):.2f}% = 净利率({dupont.get('net_margin', 0):.2f}%) × 资产周转率({dupont.get('asset_turnover', 0):.2f}) × 权益乘数({dupont.get('equity_multiplier', 0):.2f})<br/><br/>
@@ -640,7 +640,7 @@ def main():
                     """, unsafe_allow_html=True)
 
                 # 排雷预警
-                render_risks(ai_result.get('risk_warnings', []))
+                render_risks(ai_result.risk_warnings)
 
 
 if __name__ == "__main__":
