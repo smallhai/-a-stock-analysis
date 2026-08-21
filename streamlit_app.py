@@ -520,17 +520,46 @@ def main():
             # 关键指标卡片
             col1, col2, col3, col4 = st.columns(4)
 
-            with col1:
-                roe = ratios.iloc[0].get('净资产收益率', 0) if not ratios.empty else 0
-                render_kpi_card("ROE", f"{roe:.2f}%", status='positive' if roe > 15 else 'negative')
+            if not ratios.empty:
+                # 第一列是日期，获取关键指标列
+                date_col = ratios.columns[0]
 
-            with col2:
-                gross = ratios.iloc[0].get('销售毛利率', 0) if not ratios.empty else 0
-                render_kpi_card("毛利率", f"{gross:.2f}%", status='positive' if gross > 30 else 'neutral')
+                # 查找ROE相关列
+                roe_col = None
+                for c in ratios.columns:
+                    if 'ROE' in str(c) or '净资产收益率' in str(c):
+                        roe_col = c
+                        break
 
-            with col3:
-                net_margin = ratios.iloc[0].get('销售净利率', 0) if not ratios.empty else 0
-                render_kpi_card("净利率", f"{net_margin:.2f}%", status='positive' if net_margin > 10 else 'neutral')
+                # 查找毛利率相关列
+                gross_col = None
+                for c in ratios.columns:
+                    if '毛利率' in str(c):
+                        gross_col = c
+                        break
+
+                # 查找净利率相关列
+                net_col = None
+                for c in ratios.columns:
+                    if '净利率' in str(c):
+                        net_col = c
+                        break
+
+                with col1:
+                    roe = float(ratios.iloc[0].get(roe_col, 0)) if roe_col and pd.notna(ratios.iloc[0].get(roe_col)) else 0
+                    render_kpi_card("ROE", f"{roe:.2f}%", status='positive' if roe > 15 else 'negative')
+
+                with col2:
+                    gross = float(ratios.iloc[0].get(gross_col, 0)) if gross_col and pd.notna(ratios.iloc[0].get(gross_col)) else 0
+                    render_kpi_card("毛利率", f"{gross:.2f}%", status='positive' if gross > 30 else 'neutral')
+
+                with col3:
+                    net_margin = float(ratios.iloc[0].get(net_col, 0)) if net_col and pd.notna(ratios.iloc[0].get(net_col)) else 0
+                    render_kpi_card("净利率", f"{net_margin:.2f}%", status='positive' if net_margin > 10 else 'neutral')
+            else:
+                col1.metric("ROE", "无数据")
+                col2.metric("毛利率", "无数据")
+                col3.metric("净利率", "无数据")
 
             with col4:
                 pb = market.get('pb', 0)
@@ -541,24 +570,31 @@ def main():
             # 财务趋势图
             if not ratios.empty:
                 col1, col2 = st.columns(2)
+                date_col = ratios.columns[0]
+
+                # 查找关键列
+                margin_cols = [c for c in ratios.columns if '毛利率' in str(c) or '净利率' in str(c)]
+                roe_cols = [c for c in ratios.columns if 'ROE' in str(c) or '净资产收益率' in str(c)]
 
                 with col1:
-                    fig = create_line_chart(
-                        ratios,
-                        '报告期',
-                        ['销售毛利率', '销售净利率'],
-                        '📈 利润率趋势'
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
+                    if margin_cols:
+                        fig = create_line_chart(
+                            ratios,
+                            date_col,
+                            margin_cols[:3],  # 最多显示3个指标
+                            '📈 利润率趋势'
+                        )
+                        st.plotly_chart(fig, use_container_width=True)
 
                 with col2:
-                    fig = create_line_chart(
-                        ratios,
-                        '报告期',
-                        ['净资产收益率', '净资产收益率(摊薄)'],
-                        '📊 ROE趋势'
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
+                    if roe_cols:
+                        fig = create_line_chart(
+                            ratios,
+                            date_col,
+                            roe_cols[:2],  # 最多显示2个ROE指标
+                            '📊 ROE趋势'
+                        )
+                        st.plotly_chart(fig, use_container_width=True)
 
         # Tab3: 业务运营
         with tab3:
