@@ -497,23 +497,35 @@ def main():
             st.markdown("### 🏢 公司基本信息")
 
             if profile:
-                cols = st.columns(3)
-                cols[0].metric("公司名称", profile.get('company_name', '-'))
-                cols[1].metric("英文名称", profile.get('english_name', '-'))
-                cols[2].metric("曾用名", profile.get('former_name', '-'))
+                # 显示基本信息
+                col1, col2, col3 = st.columns(3)
+                col1.metric("公司名称", profile.get('company_name', '-'))
+                col2.metric("英文名称", profile.get('english_name', '-'))
+                col3.metric("所属行业", profile.get('industry', '-'))
 
                 st.markdown("---")
 
-                cols = st.columns(2)
-                with cols[0]:
-                    st.markdown("#### 核心信息")
-                    st.write(f"**控股股东**: {profile.get('controlling_shareholder', '-')}")
-                    st.write(f"**实际控制人**: {profile.get('actual_controller', '-')}")
-                    st.write(f"**最终控制人**: {profile.get('ultimate_controller', '-')}")
+                # 详细信息
+                col1, col2 = st.columns(2)
 
-                with cols[1]:
-                    st.markdown("#### 业务概览")
-                    st.write(f"**主营业务**: {profile.get('main_business', '-')}")
+                with col1:
+                    st.markdown("#### 📍 联系方式")
+                    if profile.get('website'):
+                        st.write(f"**公司网址**: {profile['website']}")
+                    if profile.get('email'):
+                        st.write(f"**邮箱**: {profile['email']}")
+                    if profile.get('address'):
+                        st.write(f"**注册地址**: {profile['address']}")
+
+                with col2:
+                    st.markdown("#### 💼 业务范围")
+                    if profile.get('main_business'):
+                        business = profile['main_business']
+                        if len(business) > 200:
+                            business = business[:200] + "..."
+                        st.write(business)
+            else:
+                st.warning("暂无公司信息")
 
         # Tab2: 财务看板
         with tab2:
@@ -605,42 +617,54 @@ def main():
 
             with col1:
                 st.markdown("### 🏭 业务分部")
-                if segment.get('business_segments'):
-                    for seg in segment['business_segments'][:8]:
+                business_segments = segment.get('business_segments', [])
+                if business_segments:
+                    for seg in business_segments[:8]:
                         st.metric(
                             seg.get('segment', '-'),
                             f"{seg.get('revenue', 0):.2f}亿",
                             f"{seg.get('revenue_growth', 0):.2f}%"
                         )
                 else:
-                    st.info("暂无分部数据")
+                    st.info("⚠️ 暂无业务分部数据")
+                    st.caption("注：数据源暂无此项数据，建议参考公司财报")
 
             with col2:
-                st.markdown("### 💡 创新能力")
-                st.metric("研发费用", f"{innovation.get('rd_expense', 0):.2f}亿")
-                st.metric("研发费用率", f"{innovation.get('rd_expense_ratio', 0):.2f}%")
-                st.metric("无形资产", f"{innovation.get('intangible_assets', 0):.2f}亿")
+                st.markdown("### 💡 财务指标")
+                rd_expense = innovation.get('rd_expense', 0)
+                intangible_assets = innovation.get('intangible_assets', 0)
+
+                if rd_expense > 0 or intangible_assets > 0:
+                    st.metric("研发费用", f"{rd_expense:.2f}亿")
+                    st.metric("无形资产", f"{intangible_assets:.2f}亿")
+                else:
+                    st.info("⚠️ 暂无详细财务指标")
+                    st.caption("注：可查看财务看板获取完整数据")
 
         # Tab4: 市场数据
         with tab4:
-            col1, col2, col3 = st.columns(3)
+            if market and (market.get('current', 0) > 0 or market.get('high', 0) > 0):
+                col1, col2, col3 = st.columns(3)
 
-            col1.metric("最新价", f"{market.get('current', 0):.2f}")
-            col2.metric("涨跌幅", f"{market.get('increase_rate', 0):.2f}%")
-            col3.metric("成交量", f"{market.get('volume', 0):.0f}")
+                col1.metric("最新价", f"{market.get('current', 0):.2f}")
+                col2.metric("涨跌幅", f"{market.get('increase_rate', 0):.2f}%")
+                col3.metric("成交量", f"{market.get('volume', 0):.0f}")
 
-            st.markdown("---")
+                st.markdown("---")
 
-            cols = st.columns(4)
-            metrics = [
-                ("市盈(TTM)", market.get('pe_ttm', 0)),
-                ("市盈(静)", market.get('pe_static', 0)),
-                ("市净率", market.get('pb', 0)),
-                ("换手率", market.get('turnover_rate', 0))
-            ]
+                cols = st.columns(4)
+                metrics = [
+                    ("市盈(TTM)", market.get('pe_ttm', 0)),
+                    ("市盈(静)", market.get('pe_static', 0)),
+                    ("市净率", market.get('pb', 0)),
+                    ("换手率", market.get('turnover_rate', 0))
+                ]
 
-            for i, (label, value) in enumerate(metrics):
-                cols[i].metric(label, f"{value:.2f}" if value else "-")
+                for i, (label, value) in enumerate(metrics):
+                    cols[i].metric(label, f"{value:.2f}" if value and value > 0 else "-")
+            else:
+                st.warning("⚠️ 市场数据暂时无法获取（网络连接问题）")
+                st.info("💡 提示：财务看板中的历史数据仍可正常查看")
 
         # Tab5: AI解读
         with tab5:
